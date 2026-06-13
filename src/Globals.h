@@ -82,6 +82,7 @@ extern String TEXTCOLOR;
 extern String TIME_FORMAT;
 extern bool AUTO_BRIGHTNESS;
 extern bool AP_MODE;
+extern bool USB_CONTROL_CONNECTED;
 extern bool MATRIX_OFF;
 extern uint32_t TEXTCOLOR_888;
 extern bool MIRROR_DISPLAY;

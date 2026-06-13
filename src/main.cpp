@@ -38,6 +38,7 @@
 #include "ServerManager.h"
 #include "Globals.h"
 #include "UpdateManager.h"
+#include "SerialCommandManager.h"
 #include "timer.h"
 
 TaskHandle_t taskHandle;
@@ -65,6 +66,7 @@ void setup()
   digitalWrite(15, LOW);
   delay(2000);
   Serial.begin(115200);
+  SerialCommandManager.setup();
   loadSettings();
   PeripheryManager.setup();
   ServerManager.loadSettings();
@@ -117,6 +119,7 @@ void setup()
 void loop()
 {
   timer_tick();
+  SerialCommandManager.tick();
   ServerManager.tick();
   DisplayManager.tick();
   PeripheryManager.tick();

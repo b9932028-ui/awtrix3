@@ -410,6 +410,7 @@ bool AUTO_TRANSITION = false;
 bool AUTO_BRIGHTNESS = true;
 bool UPPERCASE_LETTERS = true;
 bool AP_MODE;
+bool USB_CONTROL_CONNECTED = false;
 bool MATRIX_OFF;
 bool MIRROR_DISPLAY = false;
 uint32_t TEXTCOLOR_888 = 0xFFFFFF;

@@ -12,7 +12,7 @@ bool notifyFlag = false;
 
 void StatusOverlay(FastLED_NeoMatrix *matrix, MatrixDisplayUiState *state, GifPlayer *gifPlayer)
 {
-    if (!WiFi.isConnected())
+    if (!WiFi.isConnected() && !USB_CONTROL_CONNECTED)
     {
         matrix->drawPixel(0, 0, fadeColor(0xFF0000, 2000));
     }
