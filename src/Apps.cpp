@@ -248,8 +248,8 @@ void TimeApp(FastLED_NeoMatrix *matrix, MatrixDisplayUiState *state, int16_t x, 
         timePosY = 6;
     }
 
-    // time
-    DisplayManager.printText(12 + x, timePosY + y, t, TIME_MODE == 0, 2);
+    // Move only the time text down when the weekday line is hidden.
+    DisplayManager.printText(12 + x, timePosY + y + (!SHOW_WEEKDAY ? 1 : 0), t, TIME_MODE == 0, 2);
 
     // day of month in calendar box
     if (TIME_MODE > 0)
@@ -407,7 +407,7 @@ void BatApp(FastLED_NeoMatrix *matrix, MatrixDisplayUiState *state, int16_t x, i
         DisplayManager.getInstance().resetTextColor();
     }
     matrix->drawRGBBitmap(x, y, icon_1486, 8, 8);
-    DisplayManager.setCursor(14 + x, 6 + y);
+    DisplayManager.setCursor(13 + x, 7 + y);
     DisplayManager.matrixPrint(BATTERY_PERCENT, 0); // Ausgabe des Ladezustands
     DisplayManager.matrixPrint("%");
 }
@@ -664,6 +664,7 @@ void ShowCustomApp(String name, FastLED_NeoMatrix *matrix, MatrixDisplayUiState 
     }
 
     String text = replacePlaceholders(ca->text);
+    const int16_t textY = y + 6 + (hasIcon ? 1 : 0);
 
     if (noScrolling)
     {
@@ -676,7 +677,7 @@ void ShowCustomApp(String name, FastLED_NeoMatrix *matrix, MatrixDisplayUiState 
             {
                 String text = replacePlaceholders(ca->fragments[i]);
                 DisplayManager.setTextColor(TextEffect(ca->colors[i], ca->fade, ca->blink));
-                DisplayManager.printText(x + fragmentX, y + 6, text.c_str(), false, ca->textCase);
+                DisplayManager.printText(x + fragmentX, textY, text.c_str(), false, ca->textCase);
                 fragmentX += getTextWidth(text.c_str(), ca->textCase);
             }
         }
@@ -685,16 +686,16 @@ void ShowCustomApp(String name, FastLED_NeoMatrix *matrix, MatrixDisplayUiState 
             String text = replacePlaceholders(ca->text);
             if (ca->rainbow)
             {
-                DisplayManager.HSVtext(x + textX + ca->textOffset, 6 + y, text.c_str(), false, ca->textCase);
+                DisplayManager.HSVtext(x + textX + ca->textOffset, textY, text.c_str(), false, ca->textCase);
             }
             else if (ca->gradient[0] > -1 && ca->gradient[1] > -1)
             {
-                DisplayManager.GradientText(x + textX + ca->textOffset, 6 + y, text.c_str(), ca->gradient[0], ca->gradient[1], false, ca->textCase);
+                DisplayManager.GradientText(x + textX + ca->textOffset, textY, text.c_str(), ca->gradient[0], ca->gradient[1], false, ca->textCase);
             }
             else
             {
                 DisplayManager.setTextColor(TextEffect(ca->color, ca->fade, ca->blink));
-                DisplayManager.printText(x + textX + ca->textOffset, y + 6, text.c_str(), false, ca->textCase);
+                DisplayManager.printText(x + textX + ca->textOffset, textY, text.c_str(), false, ca->textCase);
             }
         }
     }
@@ -707,7 +708,7 @@ void ShowCustomApp(String name, FastLED_NeoMatrix *matrix, MatrixDisplayUiState 
             {
                 String text = replacePlaceholders(ca->fragments[i]);
                 DisplayManager.setTextColor(TextEffect(ca->colors[i], ca->fade, ca->blink));
-                DisplayManager.printText(x + fragmentX, y + 6, text.c_str(), false, ca->textCase);
+                DisplayManager.printText(x + fragmentX, textY, text.c_str(), false, ca->textCase);
                 fragmentX += getTextWidth(text.c_str(), ca->textCase);
             }
         }
@@ -715,16 +716,16 @@ void ShowCustomApp(String name, FastLED_NeoMatrix *matrix, MatrixDisplayUiState 
         {
             if (ca->rainbow)
             {
-                DisplayManager.HSVtext(x + ca->scrollposition + ca->textOffset, 6 + y, text.c_str(), false, ca->textCase);
+                DisplayManager.HSVtext(x + ca->scrollposition + ca->textOffset, textY, text.c_str(), false, ca->textCase);
             }
             else if (ca->gradient[0] > -1 && ca->gradient[1] > -1)
             {
-                DisplayManager.GradientText(x + ca->scrollposition + ca->textOffset, 6 + y, text.c_str(), ca->gradient[0], ca->gradient[1], false, ca->textCase);
+                DisplayManager.GradientText(x + ca->scrollposition + ca->textOffset, textY, text.c_str(), ca->gradient[0], ca->gradient[1], false, ca->textCase);
             }
             else
             {
                 DisplayManager.setTextColor(TextEffect(ca->color, ca->fade, ca->blink));
-                DisplayManager.printText(x + ca->scrollposition + ca->textOffset, 6 + y, text.c_str(), false, ca->textCase);
+                DisplayManager.printText(x + ca->scrollposition + ca->textOffset, textY, text.c_str(), false, ca->textCase);
             }
         }
     }
