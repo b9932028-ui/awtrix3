@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AWTRIX Control</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="matrix-logo" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div>
+            <strong>AWTRIX Control</strong>
+            <small data-i18n="subtitle">本機控制後台</small>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Sections">
+          <button class="tab active" data-tab="dashboard" data-i18n="tabDashboard">總覽</button>
+          <button class="tab" data-tab="apps" data-i18n="tabApps">Apps</button>
+          <button class="tab" data-tab="message" data-i18n="tabMessage">通知與自訂頁</button>
+          <button class="tab" data-tab="drawing" data-i18n="tabDrawing">矩陣繪圖</button>
+          <button class="tab" data-tab="lighting" data-i18n="tabLighting">燈光與指示</button>
+          <button class="tab" data-tab="settings" data-i18n="tabSettings">設定</button>
+          <button class="tab" data-tab="system" data-i18n="tabSystem">系統</button>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="target-card">
+            <label for="ipInput" data-i18n="deviceIp">裝置 IP</label>
+            <div class="target-row">
+              <input id="ipInput" placeholder="192.168.1.100 or serial:COM7" inputmode="text" />
+              <select id="serialPortSelect" aria-label="Serial port"></select>
+              <button id="refreshPorts" class="ghost" data-i18n="refreshPorts">序列埠</button>
+              <button id="refreshAll" class="primary" data-i18n="refresh">更新</button>
+            </div>
+          </div>
+          <div class="top-actions">
+            <button id="langToggle" class="ghost">EN</button>
+            <span id="statusPill" class="status-pill idle" data-i18n="idle">待命</span>
+          </div>
+        </header>
+
+        <section id="dashboard" class="panel active">
+          <div class="grid stats-grid">
+            <article class="card">
+              <div class="card-title">
+                <h2 data-i18n="liveStatus">即時狀態</h2>
+                <button id="refreshStats" class="icon-button" title="Refresh">↻</button>
+              </div>
+              <div id="statsList" class="key-values"></div>
+            </article>
+            <article class="card">
+              <div class="card-title">
+                <h2 data-i18n="quickControls">快速控制</h2>
+              </div>
+              <div class="button-grid">
+                <button data-action="powerOn" data-i18n="powerOn">開啟螢幕</button>
+                <button data-action="powerOff" data-i18n="powerOff">關閉螢幕</button>
+                <button data-action="previousApp" data-i18n="previousApp">上一頁</button>
+                <button data-action="nextApp" data-i18n="nextApp">下一頁</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="apps" class="panel">
+          <article class="card">
+            <div class="card-title">
+              <h2 data-i18n="nativeApps">內建 App 管理</h2>
+              <div class="button-row compact">
+                <button id="loadNativeApps" class="secondary" data-i18n="load">讀取</button>
+                <button id="saveNativeApps" class="primary" data-i18n="save">儲存</button>
+              </div>
+            </div>
+            <p class="note" data-i18n="nativeAppsNote">這些開關對應 AWTRIX settings 裡的 TIM/DAT/TEMP/HUM/BAT；變更後可能需要重開機才會完全套用。</p>
+            <div id="nativeAppsForm" class="native-app-grid"></div>
+          </article>
+          <article class="card">
+            <div class="card-title">
+              <h2 data-i18n="appLoop">輪播清單</h2>
+              <button id="refreshLoop" class="secondary" data-i18n="refresh">更新</button>
+            </div>
+            <div id="loopList" class="loop-list"></div>
+            <div class="card-title subsection-title">
+              <h2 data-i18n="hiddenApps">隱藏 App</h2>
+            </div>
+            <div id="hiddenAppList" class="loop-list"></div>
+          </article>
+          <article class="card">
+            <div class="card-title">
+              <h2 data-i18n="switchApp">切換到指定 App</h2>
+            </div>
+            <div class="form-row">
+              <input id="switchName" placeholder="Time" />
+              <button id="switchButton" class="primary" data-i18n="switch">切換</button>
+            </div>
+          </article>
+        </section>
+
+        <section id="message" class="panel">
+          <div class="grid two">
+            <article class="card">
+              <h2 data-i18n="notification">通知</h2>
+              <label data-i18n="text">文字</label>
+              <input id="notifyText" value="Hello AWTRIX" />
+              <div class="form-grid">
+                <label><span data-i18n="duration">秒數</span><input id="notifyDuration" type="number" min="1" value="5" /></label>
+                <label><span data-i18n="color">顏色</span><input id="notifyColor" type="color" value="#00ffaa" /></label>
+              </div>
+              <div class="toggles">
+                <label><input id="notifyHold" type="checkbox" /> <span data-i18n="hold">按鍵解除</span></label>
+                <label><input id="notifyWakeup" type="checkbox" /> <span data-i18n="wakeup">喚醒螢幕</span></label>
+              </div>
+              <button id="sendNotify" class="primary full" data-i18n="sendNotification">送出通知</button>
+              <button id="dismissNotify" class="secondary full" data-i18n="dismissNotification">解除通知</button>
+            </article>
+
+            <article class="card">
+              <h2 data-i18n="customApp">自訂 App</h2>
+              <label data-i18n="existingCustomApp">既有 App</label>
+              <div class="form-row">
+                <select id="customExisting"></select>
+                <button id="refreshCustomApps" class="secondary" data-i18n="refresh">更新</button>
+              </div>
+              <p id="customStoreNote" class="note" data-i18n="customStoreNote">新版韌體可讀回自訂 App 的目前顯示狀態；更新仍會用下面表單內容覆蓋該 App。</p>
+              <label data-i18n="appName">App 名稱</label>
+              <input id="customName" value="control_page" />
+              <label data-i18n="text">文字</label>
+              <input id="customText" value="Control page" />
+              <div class="form-grid">
+                <label><span data-i18n="duration">秒數</span><input id="customDuration" type="number" min="1" value="10" /></label>
+                <label><span data-i18n="color">顏色</span><input id="customColor" type="color" value="#ffffff" /></label>
+                <label><span data-i18n="background">背景</span><input id="customBg" type="color" value="#000000" /></label>
+                <label><span data-i18n="icon">圖示</span><input id="customIcon" placeholder="optional" /></label>
+              </div>
+              <div class="toggles">
+                <label><input id="customNoScroll" type="checkbox" /> <span data-i18n="noScroll">不捲動</span></label>
+                <label><input id="customCenter" type="checkbox" checked /> <span data-i18n="center">置中</span></label>
+                <label><input id="customShowInLoop" type="checkbox" checked /> <span data-i18n="showInLoop">參與輪播</span></label>
+                <label><input id="customSave" type="checkbox" /> <span data-i18n="saveFlash">保存到 Flash</span></label>
+              </div>
+              <div class="button-row">
+                <button id="createCustom" class="primary" data-i18n="createCustom">建立新 App</button>
+                <button id="updateCustom" class="secondary" data-i18n="updateCustom">更新既有 App</button>
+                <button id="switchCustom" class="secondary" data-i18n="updateAndSwitch">更新後切換</button>
+                <button id="deleteCustom" class="danger" data-i18n="delete">刪除</button>
+              </div>
+            </article>
+          </div>
+          <article class="card">
+            <div class="card-title">
+              <h2 data-i18n="rawJson">進階 JSON</h2>
+              <button id="sendRaw" class="secondary" data-i18n="send">送出</button>
+            </div>
+            <div class="form-row">
+              <select id="rawEndpoint">
+                <option value="/api/notify">/api/notify</option>
+                <option value="/api/custom?name=raw_page">/api/custom?name=raw_page</option>
+                <option value="/api/settings">/api/settings</option>
+              </select>
+              <select id="rawMethod">
+                <option>POST</option>
+                <option>GET</option>
+              </select>
+            </div>
+            <textarea id="rawJson" spellcheck="false">{"text":"Raw JSON","duration":5}</textarea>
+          </article>
+          <article class="card">
+            <div class="card-title">
+              <h2 data-i18n="availableEffects">可用效果</h2>
+              <button id="loadEffects" class="secondary" data-i18n="load">讀取</button>
+            </div>
+            <p class="note" data-i18n="effectsNote">這些效果可填進 Custom App 或 Notification 的 effect 欄位作為背景動畫。</p>
+            <div id="effectsList" class="chips"></div>
+          </article>
+        </section>
+
+        <section id="drawing" class="panel">
+          <article class="card">
+            <div class="card-title">
+              <h2 data-i18n="matrixPainter">32x8 矩陣繪圖</h2>
+              <div class="button-row compact">
+                <input id="paintColor" type="color" value="#ff3366" />
+                <button id="clearMatrix" class="secondary" data-i18n="clear">清除</button>
+                <button id="sendMatrix" class="primary" data-i18n="sendMatrix">送出矩陣</button>
+              </div>
+            </div>
+            <div id="matrixGrid" class="matrix-grid" aria-label="32 by 8 pixel editor"></div>
+          </article>
+        </section>
+
+        <section id="lighting" class="panel">
+          <div class="grid two">
+            <article class="card">
+              <h2 data-i18n="moodlight">Moodlight</h2>
+              <div class="form-grid">
+                <label><span data-i18n="brightness">亮度</span><input id="moodBrightness" type="range" min="0" max="255" value="120" /></label>
+                <label><span data-i18n="color">顏色</span><input id="moodColor" type="color" value="#ff8800" /></label>
+                <label><span data-i18n="kelvin">色溫 K</span><input id="moodKelvin" type="number" value="2300" min="1000" max="12000" /></label>
+              </div>
+              <div class="button-row">
+                <button id="sendMoodColor" class="primary" data-i18n="setColor">設定顏色</button>
+                <button id="sendMoodKelvin" class="secondary" data-i18n="setKelvin">設定色溫</button>
+                <button id="clearMood" class="secondary" data-i18n="turnOff">關閉</button>
+              </div>
+            </article>
+            <article class="card">
+              <h2 data-i18n="indicators">指示燈</h2>
+              <div class="indicator-controls">
+                <label>1 <input class="indicatorColor" data-indicator-color="1" type="color" value="#ff0000" /></label>
+                <label>2 <input class="indicatorColor" data-indicator-color="2" type="color" value="#00ff00" /></label>
+                <label>3 <input class="indicatorColor" data-indicator-color="3" type="color" value="#0000ff" /></label>
+              </div>
+              <div class="form-grid">
+                <label><span>Blink ms</span><input id="indicatorBlink" type="number" min="0" placeholder="0" /></label>
+                <label><span>Fade ms</span><input id="indicatorFade" type="number" min="0" placeholder="0" /></label>
+              </div>
+              <div class="button-row">
+                <button class="primary" data-send-indicator="1"><span data-i18n="send">送出</span> 1</button>
+                <button class="primary" data-send-indicator="2"><span data-i18n="send">送出</span> 2</button>
+                <button class="primary" data-send-indicator="3"><span data-i18n="send">送出</span> 3</button>
+              </div>
+              <button id="clearIndicators" class="secondary full" data-i18n="clearIndicators">清除指示燈</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="settings" class="panel">
+          <article class="card">
+            <div class="card-title">
+              <h2 data-i18n="settings">設定</h2>
+              <div class="button-row compact">
+                <button id="loadSettings" class="secondary" data-i18n="load">讀取</button>
+                <button id="saveSettings" class="primary" data-i18n="save">儲存</button>
+              </div>
+            </div>
+            <div class="settings-grid" id="settingsForm"></div>
+          </article>
+        </section>
+
+        <section id="system" class="panel">
+          <div class="grid two">
+            <article class="card">
+              <h2 data-i18n="sound">聲音</h2>
+              <div class="form-grid">
+                <label><span data-i18n="soundOutput">聲音輸出</span><span id="soundEnabledGroup"></span></label>
+                <label><span data-i18n="volume">音量</span><input id="soundVolume" type="number" min="0" max="30" value="25" /></label>
+              </div>
+              <div class="button-row">
+                <button id="loadSoundSettings" class="secondary" data-i18n="load">讀取</button>
+                <button id="saveSoundSettings" class="primary" data-i18n="save">儲存</button>
+                <button id="testBeep" class="secondary" data-i18n="testBeep">測試 Beep</button>
+              </div>
+            </article>
+            <article class="card">
+              <h2 data-i18n="system">系統</h2>
+              <div class="button-grid">
+                <button data-action="sleep30" data-i18n="sleep30">睡眠 30 秒</button>
+                <button data-action="reboot" class="danger" data-danger="reboot" data-i18n="reboot">重開機</button>
+                <button data-action="update" class="danger" data-danger="update" data-i18n="updateFirmware">韌體更新</button>
+                <button data-action="resetSettings" class="danger" data-danger="resetSettings" data-i18n="resetSettings">重設設定</button>
+                <button data-action="erase" class="danger" data-danger="erase" data-i18n="eraseDevice">清除裝置</button>
+              </div>
+            </article>
+            <article class="card">
+              <h2 data-i18n="responseLog">回應紀錄</h2>
+              <pre id="logOutput"></pre>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="confirmDialog">
+      <form method="dialog" class="dialog-card">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmText"></p>
+        <input id="confirmInput" autocomplete="off" />
+        <div class="button-row end">
+          <button value="cancel" class="secondary" data-i18n="cancel">取消</button>
+          <button value="confirm" class="danger" data-i18n="confirm">確認</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>

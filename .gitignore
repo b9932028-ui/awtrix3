@@ -5,3 +5,7 @@
 .vscode/ipch
 /Tools
 src/Globals.cpp
+AwtrixControl/node_modules/
+AwtrixControl/*.log
+AwtrixControl/.env
+AwtrixControl/.env.*
