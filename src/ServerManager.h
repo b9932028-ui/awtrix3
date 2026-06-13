@@ -15,6 +15,7 @@ public:
     void loadSettings();
     void sendButton(byte btn, bool state);
     void erase();
+    void forgetWifi();
     void sendTCP(String message);
     bool isConnected;
     IPAddress myIP;

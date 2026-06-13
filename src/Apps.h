@@ -9,6 +9,7 @@ struct CustomApp
 {
     int bounceDir = 0;
     bool hasCustomColor = false;
+    bool showInLoop = true;
     uint8_t currentFrame = 0;
     String iconName;
     String drawInstructions;

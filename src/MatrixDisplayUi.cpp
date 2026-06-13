@@ -27,12 +27,22 @@
  *
  */
 #include "MatrixDisplayUi.h"
+#include "Apps.h"
 #include "effects.h"
 #include "Globals.h"
 #include "effects.h"
 
 GifPlayer gif1;
 GifPlayer gif2;
+
+static bool appShowsInLoop(uint8_t app)
+{
+  if (app >= Apps.size())
+    return true;
+
+  CustomApp *customApp = getCustomAppByName(Apps[app].first);
+  return customApp == nullptr || customApp->showInLoop;
+}
 
 MatrixDisplayUi::MatrixDisplayUi(FastLED_NeoMatrix *matrix)
 {
@@ -475,7 +485,19 @@ uint8_t MatrixDisplayUi::getnextAppNumber()
 {
   if (this->nextAppNumber != -1)
     return this->nextAppNumber;
-  return (this->state.currentApp + this->AppCount + this->state.appTransitionDirection) % this->AppCount;
+
+  if (this->AppCount == 0)
+    return 0;
+
+  uint8_t candidate = this->state.currentApp;
+  for (uint8_t i = 0; i < this->AppCount; i++)
+  {
+    candidate = (candidate + this->AppCount + this->state.appTransitionDirection) % this->AppCount;
+    if (appShowsInLoop(candidate))
+      return candidate;
+  }
+
+  return this->state.currentApp;
 }
 
 void MatrixDisplayUi::setIndicator1Color(uint32_t color)

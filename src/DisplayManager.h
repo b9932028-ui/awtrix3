@@ -56,6 +56,8 @@ public:
     void setMatrixLayout(int layout);
     void setAppTime(long duration);
     String getAppsAsJson();
+    String getCustomAppsAsJson();
+    String getCustomAppAsJson(const String &name);
     String getStats();
     String getSettings();
     void setPower(bool state);

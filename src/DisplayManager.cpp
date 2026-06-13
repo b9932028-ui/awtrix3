@@ -331,6 +331,12 @@ void pushCustomApp(String name, int position)
   }
 }
 
+static bool customAppShowsInLoop(const String &name)
+{
+  CustomApp *customApp = getCustomAppByName(name);
+  return customApp == nullptr || customApp->showInLoop;
+}
+
 bool deleteCustomAppFile(const String &name)
 {
   // Create the file name based on the app name
@@ -624,6 +630,7 @@ bool DisplayManager_::generateCustomPage(const String &name, JsonObject doc, boo
   }
   customApp.duration = doc.containsKey("duration") ? doc["duration"].as<long>() * 1000 : 0;
   int pos = doc.containsKey("pos") ? doc["pos"].as<uint8_t>() : -1;
+  customApp.showInLoop = doc.containsKey("showInLoop") ? doc["showInLoop"].as<bool>() : true;
   customApp.rainbow = doc.containsKey("rainbow") ? doc["rainbow"] : false;
   customApp.pushIcon = doc.containsKey("pushIcon") ? doc["pushIcon"] : 0;
 
@@ -713,6 +720,8 @@ bool DisplayManager_::generateCustomPage(const String &name, JsonObject doc, boo
 
   customApp.colors.clear();
   customApp.fragments.clear();
+
+  customApp.text = "";
 
   if (doc.containsKey("text") && doc["text"].is<JsonArray>())
   {
@@ -1586,13 +1595,26 @@ void DisplayManager_::updateAppVector(const char *json)
     String appName = appObj["name"].as<String>();
     bool show = appObj["show"].as<bool>();
     int position = appObj.containsKey("pos") ? appObj["pos"].as<int>() : Apps.size();
+    CustomApp *customApp = getCustomAppByName(appName);
 
     auto appIt = std::find_if(Apps.begin(), Apps.end(), [&appName](const std::pair<String, AppCallback> &app)
                               { return app.first == appName; });
 
     std::pair<String, AppCallback> nativeApp = getNativeAppByName(appName);
 
-    if (!show)
+    if (customApp != nullptr && nativeApp.second == nullptr)
+    {
+      customApp->showInLoop = show;
+      if (show && appIt != Apps.end() && appObj.containsKey("pos"))
+      {
+        std::pair<String, AppCallback> app = *appIt;
+        Apps.erase(appIt);
+        position = position < 0 ? 0 : position >= Apps.size() ? Apps.size()
+                                                              : position;
+        Apps.insert(Apps.begin() + position, app);
+      }
+    }
+    else if (!show)
     {
       if (appIt != Apps.end())
       {
@@ -1699,12 +1721,135 @@ String DisplayManager_::getAppsAsJson()
 {
   DynamicJsonDocument doc(1024);
   JsonObject appsObject = doc.to<JsonObject>();
+  size_t visibleIndex = 0;
   for (size_t i = 0; i < Apps.size(); i++)
   {
-    appsObject[Apps[i].first] = i;
+    if (customAppShowsInLoop(Apps[i].first))
+    {
+      appsObject[Apps[i].first] = visibleIndex;
+      visibleIndex++;
+    }
   }
   String json;
   serializeJson(appsObject, json);
+  return json;
+}
+
+static const char *overlayEffectName(OverlayEffect overlay)
+{
+  switch (overlay)
+  {
+  case DRIZZLE:
+    return "drizzle";
+  case RAIN:
+    return "rain";
+  case SNOW:
+    return "snow";
+  case STORM:
+    return "storm";
+  case THUNDER:
+    return "thunder";
+  case FROST:
+    return "frost";
+  case NONE:
+  default:
+    return "clear";
+  }
+}
+
+static void addCustomAppToJson(JsonObject appObject, const CustomApp &app)
+{
+  appObject["name"] = app.name;
+  appObject["text"] = app.text;
+  appObject["icon"] = app.iconName;
+  appObject["showInLoop"] = app.showInLoop;
+  appObject["color"] = app.color;
+  appObject["hasCustomColor"] = app.hasCustomColor;
+  appObject["background"] = app.background;
+  appObject["progress"] = app.progress;
+  appObject["progressC"] = app.pColor;
+  appObject["progressBC"] = app.pbColor;
+  appObject["barBC"] = app.barBG;
+  appObject["rainbow"] = app.rainbow;
+  appObject["pushIcon"] = app.pushIcon;
+  appObject["textCase"] = app.textCase;
+  appObject["lifetime"] = app.lifetime;
+  appObject["lifetimeMode"] = app.lifetimeMode;
+  appObject["bounce"] = app.bounce;
+  appObject["iconOffset"] = app.iconOffset;
+  appObject["textOffset"] = app.textOffset;
+  appObject["scrollSpeed"] = app.scrollSpeed;
+  appObject["topText"] = app.topText;
+  appObject["fadeText"] = app.fade;
+  appObject["blinkText"] = app.blink;
+  appObject["center"] = app.center;
+  appObject["noScroll"] = app.noScrolling;
+  appObject["overlay"] = overlayEffectName(app.overlay);
+  appObject["draw"] = app.drawInstructions;
+  appObject["duration"] = app.duration / 1000;
+  appObject["repeat"] = app.repeat;
+  appObject["effect"] = app.effect >= 0 && app.effect < numOfEffects ? effects[app.effect].name : "";
+  appObject["effectIndex"] = app.effect;
+  appObject["lastUpdate"] = app.lastUpdate;
+  appObject["lifeTimeEnd"] = app.lifeTimeEnd;
+  appObject["jpegIcon"] = app.jpegDataSize > 0;
+  appObject["jpegDataSize"] = app.jpegDataSize;
+  appObject["saved"] = LittleFS.exists("/CUSTOMAPPS/" + app.name + ".json");
+
+  JsonArray gradient = appObject.createNestedArray("gradient");
+  gradient.add(app.gradient[0]);
+  gradient.add(app.gradient[1]);
+
+  JsonArray bar = appObject.createNestedArray("bar");
+  for (int i = 0; i < app.barSize; i++)
+  {
+    bar.add(app.barData[i]);
+  }
+
+  JsonArray line = appObject.createNestedArray("line");
+  for (int i = 0; i < app.lineSize; i++)
+  {
+    line.add(app.lineData[i]);
+  }
+
+  JsonArray colors = appObject.createNestedArray("colors");
+  for (uint32_t color : app.colors)
+  {
+    colors.add(color);
+  }
+
+  JsonArray fragments = appObject.createNestedArray("fragments");
+  for (const String &fragment : app.fragments)
+  {
+    fragments.add(fragment);
+  }
+}
+
+String DisplayManager_::getCustomAppsAsJson()
+{
+  DynamicJsonDocument doc(4096 + (customApps.size() * 2048));
+  JsonArray appsArray = doc.to<JsonArray>();
+  for (const auto &appPair : customApps)
+  {
+    JsonObject appObject = appsArray.createNestedObject();
+    addCustomAppToJson(appObject, appPair.second);
+  }
+  String json;
+  serializeJson(doc, json);
+  return json;
+}
+
+String DisplayManager_::getCustomAppAsJson(const String &name)
+{
+  DynamicJsonDocument doc(8192);
+  CustomApp *app = getCustomAppByName(name);
+  if (app != nullptr)
+  {
+    JsonObject appObject = doc.to<JsonObject>();
+    addCustomAppToJson(appObject, *app);
+  }
+  String json;
+  serializeJson(doc, json);
   return json;
 }
 
@@ -2297,6 +2442,11 @@ String DisplayManager_::getAppsWithIcon()
     if (customApp != nullptr)
     {
       appObject["icon"] = customApp->iconName;
+      appObject["showInLoop"] = customApp->showInLoop;
+    }
+    else
+    {
+      appObject["showInLoop"] = true;
     }
   }
   String jsonString;

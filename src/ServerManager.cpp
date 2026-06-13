@@ -62,6 +62,13 @@ void ServerManager_::erase()
     delay(200);
 }
 
+void ServerManager_::forgetWifi()
+{
+    wifi_config_t conf;
+    memset(&conf, 0, sizeof(conf));
+    esp_wifi_set_config(WIFI_IF_STA, &conf);
+}
+
 void saveHandler()
 {
     WebServerClass *webRequest = mws.getRequest();
@@ -156,6 +163,8 @@ void addHandler()
                    { ServerManager.erase();  mws.webserver->send(200,F("text/plain"),F("OK"));delay(200); ESP.restart(); });
     mws.addHandler("/api/resetSettings", HTTP_ANY, []()
                    { formatSettings();   mws.webserver->send(200,F("text/plain"),F("OK"));delay(200); ESP.restart(); });
+    mws.addHandler("/api/forgetWifi", HTTP_ANY, []()
+                   { ServerManager.forgetWifi();  mws.webserver->send(200,F("text/plain"),F("OK"));delay(200); ESP.restart(); });
     mws.addHandler("/api/reorder", HTTP_POST, []()
                    { DisplayManager.reorderApps(mws.webserver->arg("plain").c_str()); mws.webserver->send(200,F("text/plain"),F("OK")); });
     mws.addHandler("/api/settings", HTTP_GET, []()
@@ -167,6 +176,11 @@ void addHandler()
                     }else{
                         mws.webserver->send(500,F("text/plain"),F("ErrorParsingJson")); 
                     } });
+    mws.addHandler("/api/custom", HTTP_GET, []()
+                   {
+                    String name = mws.webserver->arg("name");
+                    String json = name.length() > 0 ? DisplayManager.getCustomAppAsJson(name) : DisplayManager.getCustomAppsAsJson();
+                    mws.webserver->send(200, "application/json", json); });
     mws.addHandler("/api/stats", HTTP_GET, []()
                    { mws.webserver->send_P(200, "application/json", DisplayManager.getStats().c_str()); });
     mws.addHandler("/api/screen", HTTP_GET, []()
