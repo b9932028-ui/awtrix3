@@ -1,5 +1,5 @@
 import http from "node:http";
-import { execFile, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -12,7 +12,6 @@ const port = Number(process.env.PORT || 4173);
 const serialConnections = new Map();
 const activeTaskSessionIds = new Set();
 const execFileAsync = promisify(execFile);
-const codexRateLimitTimeoutMs = Number(process.env.CODEX_RATE_LIMIT_TIMEOUT_MS || 5000);
 let SerialPortClass;
 let currentAwtrixTarget = "";
 let taskQueue = Promise.resolve();
@@ -362,95 +361,22 @@ function taskStatusBody(extra = {}) {
   };
 }
 
-function getCodexCommand() {
-  if (process.env.CODEX_APP_SERVER_COMMAND) return process.env.CODEX_APP_SERVER_COMMAND;
-  return process.platform === "win32" ? "codex.cmd" : "codex";
-}
-
-function parseCodexUsageRemaining(message) {
-  const buckets = message?.result?.rateLimitsByLimitId || {};
-  const codexBucket = buckets.codex || message?.result?.rateLimits;
-  const primary = codexBucket?.primary;
-  if (!primary || primary.windowDurationMins !== 300) return null;
-
-  const usedPercent = Number(primary.usedPercent);
-  if (!Number.isFinite(usedPercent)) return null;
-  return Math.max(0, Math.min(100, Math.round(100 - usedPercent)));
-}
-
-async function readCodexFiveHourRemaining() {
-  return new Promise((resolve) => {
-    const child = spawn(getCodexCommand(), ["app-server"], {
-      cwd: __dirname,
-      windowsHide: true,
-      shell: process.platform === "win32",
-      stdio: ["pipe", "pipe", "ignore"]
-    });
-
-    let buffer = "";
-    let initialized = false;
-    let settled = false;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      child.kill();
-      resolve(value);
-    };
-
-    const timeout = setTimeout(() => finish(null), codexRateLimitTimeoutMs);
-
-    child.on("error", () => finish(null));
-    child.on("exit", () => finish(null));
-    child.stdout.on("data", (chunk) => {
-      buffer += chunk.toString("utf8");
-      let newlineIndex;
-      while ((newlineIndex = buffer.indexOf("\n")) >= 0) {
-        const line = buffer.slice(0, newlineIndex).trim();
-        buffer = buffer.slice(newlineIndex + 1);
-        if (!line) continue;
-
-        let message;
-        try {
-          message = JSON.parse(line);
-        } catch {
-          continue;
-        }
-
-        if (message.id === 1 && !initialized) {
-          initialized = true;
-          child.stdin.write(`${JSON.stringify({ method: "initialized", params: {} })}\n`);
-          child.stdin.write(`${JSON.stringify({ method: "account/rateLimits/read", id: 2 })}\n`);
-        }
-
-        if (message.id === 2) {
-          finish(parseCodexUsageRemaining(message));
-        }
-      }
-    });
-
-    child.stdin.write(`${JSON.stringify({
-      method: "initialize",
-      id: 1,
-      params: {
-        clientInfo: {
-          name: "awtrix_control",
-          title: "AWTRIX Control",
-          version: "0.1.0"
-        }
-      }
-    })}\n`);
-  });
-}
-
 function usageColor(remainingPercent) {
   if (remainingPercent >= 60) return [0, 255, 0];
   if (remainingPercent >= 20) return [255, 128, 0];
   return [255, 0, 0];
 }
 
-async function showUsageOrIdleApp() {
-  const remainingPercent = await readCodexFiveHourRemaining();
+function getUsageRemainingPercent(body) {
+  const value = body.usageRemainingPercent ?? body.usageRemaining ?? body.UsageRemainingPercent;
+  if (value === null || value === undefined || value === "") return null;
+
+  const remainingPercent = Number(value);
+  if (!Number.isFinite(remainingPercent)) return null;
+  return Math.max(0, Math.min(100, Math.round(remainingPercent)));
+}
+
+async function showUsageOrIdleApp(remainingPercent) {
   if (remainingPercent === null) {
     await switchTaskApp("Idle");
     return { usageRemainingPercent: null, app: "Idle" };
@@ -541,7 +467,7 @@ async function endTask(req, res) {
       }
 
       if (activeTaskSessionIds.size === 0) {
-        const idleResult = await showUsageOrIdleApp();
+        const idleResult = await showUsageOrIdleApp(getUsageRemainingPercent(body));
         return taskStatusBody({ sessionId, ignored: false, ...idleResult });
       }
       return taskStatusBody({ sessionId, ignored: false });
